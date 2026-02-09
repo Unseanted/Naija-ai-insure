@@ -1,0 +1,73 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String    @id @default(uuid())
+  phoneNumber String    @unique
+  name        String?
+  language    String    @default("en") // 'en' or 'pidgin'
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // State machine context
+  conversationState String @default("START") 
+  tempData          String? // JSON string to store temporary data during onboarding wizard
+
+  policies    Policy[]
+  claims      Claim[]
+  messages    Message[]
+}
+
+model Policy {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  type        String   // 'vehicle', 'shop', 'health'
+  premium     Float
+  status      String   @default("ACTIVE") // 'ACTIVE', 'EXPIRED'
+  riskScore   Float?
+  startDate   DateTime @default(now())
+  endDate     DateTime?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Claim {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  description String
+  incidentDate DateTime?
+  status      String   @default("PENDING_AI") // 'PENDING_AI', 'PENDING_REVIEW', 'APPROVED', 'REJECTED'
+  
+  // Risk & Fraud
+  fraudScore  Float?
+  aiReasoning String? // Explanation from AI
+  
+  evidenceMedia String? // JSON string of array of URLs
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  content     String
+  sender      String   // 'USER', 'BOT'
+  
+  createdAt   DateTime @default(now())
+}
